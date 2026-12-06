@@ -98,6 +98,37 @@ func BenchmarkLookup_IPv4Hit(b *testing.B)        { benchStrings(b, hitAddrs(emb
 func BenchmarkLookup_IPv4Mix(b *testing.B)        { benchStrings(b, mixAddrs(embeddedDB(b))) }
 func BenchmarkLookup_IPv6Hit(b *testing.B)        { benchStrings(b, hitAddrs(embeddedDB(b), true)) }
 
+var sinkResults []LookupResult
+
+// batches of 1024 over the same mixed addrs as the per-IP benchmarks
+const benchBatch = 1024
+
+func BenchmarkLookupBatch_IPv4Mix(b *testing.B) {
+	d := benchDetector(b)
+	addrs := mixAddrs(embeddedDB(b))
+	strs := make([]string, len(addrs))
+	for i, a := range addrs {
+		strs[i] = a.String()
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; b.Loop(); i++ {
+		off := (i * benchBatch) & (benchN - 1)
+		sinkResults = d.LookupBatch(strs[off : off+benchBatch])
+	}
+}
+
+func BenchmarkLookupBatchAddr_IPv4Mix(b *testing.B) {
+	d := benchDetector(b)
+	addrs := mixAddrs(embeddedDB(b))
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; b.Loop(); i++ {
+		off := (i * benchBatch) & (benchN - 1)
+		sinkResults = d.LookupBatchAddr(addrs[off : off+benchBatch])
+	}
+}
+
 func BenchmarkIsCloudProviderAddr_IPv4Mix(b *testing.B) {
 	d := benchDetector(b)
 	addrs := mixAddrs(embeddedDB(b))
